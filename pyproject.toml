@@ -9,4 +9,6 @@ dependencies = [
     "opencv-python>=5.0.0.93",
     "streamlit>=1.61.1",
     "streamlit-webrtc>=0.77.0",
+    "torch>=2.13.0",
+    "torchvision>=0.28.0",
 ]
