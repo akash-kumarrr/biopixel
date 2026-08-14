@@ -7,16 +7,10 @@ import numpy as np
 import torch
 import torchvision.models as models
 
-
-# ============================================================
-# CONFIGURATION
-# ============================================================
-
 MODEL_NAME = "animal_classifier_model.pth"
 NUM_CLASSES = 90
 IMAGE_SIZE = 224
 
-# Human-readable labels for each class index (90 classes)
 LABELS = [
     'antelope', 'badger', 'bat', 'bear', 'bee', 'beetle', 'bison', 'boar', 'butterfly', 'cat',
     'caterpillar', 'chimpanzee', 'cockroach', 'cow', 'coyote', 'crab', 'crow', 'deer', 'dog', 'dolphin',
@@ -32,17 +26,7 @@ LABELS = [
 if len(LABELS) != NUM_CLASSES:
     print(f"Warning: LABELS length ({len(LABELS)}) != NUM_CLASSES ({NUM_CLASSES})")
 
-
-# ============================================================
-# FIND MODEL AUTOMATICALLY
-# ============================================================
-
 def find_model():
-    """
-    Search for the model without using any hard-coded
-    username/home-directory path.
-    """
-
     script_dir = Path(__file__).resolve().parent
     project_dir = script_dir.parent
 
@@ -52,14 +36,12 @@ def find_model():
         Path.cwd(),
     ]
 
-    # First check common locations
     for location in search_locations:
         model_path = location / MODEL_NAME
 
         if model_path.is_file():
             return model_path
 
-    # Then recursively search the project
     if project_dir.exists():
         matches = list(project_dir.rglob(MODEL_NAME))
 
@@ -67,11 +49,6 @@ def find_model():
             return matches[0]
 
     return None
-
-
-# ============================================================
-# LOAD MODEL
-# ============================================================
 
 def load_model():
 
@@ -102,7 +79,6 @@ def load_model():
     print(f"Model found:")
     print(f"  {model_path}")
 
-    # Create EXACT architecture used during training
     model = models.resnet18(weights=None)
 
     model.fc = torch.nn.Linear(
@@ -117,7 +93,6 @@ def load_model():
             map_location=torch.device("cpu")
         )
 
-        # Your .pth contains state_dict
         model.load_state_dict(checkpoint)
 
         model.eval()
@@ -139,24 +114,12 @@ def load_model():
         return None
 
 
-# ============================================================
-# MAIN
-# ============================================================
-
 def main():
-
-    # --------------------------------------------------------
-    # Load model
-    # --------------------------------------------------------
 
     model = load_model()
 
     if model is None:
         sys.exit(1)
-
-    # --------------------------------------------------------
-    # Open webcam
-    # --------------------------------------------------------
 
     cap = cv2.VideoCapture(0)
 
@@ -174,10 +137,6 @@ def main():
     print("Press Q to quit.")
     print()
 
-    # --------------------------------------------------------
-    # Webcam loop
-    # --------------------------------------------------------
-
     while True:
 
         ret, frame = cap.read()
@@ -186,10 +145,8 @@ def main():
             print("ERROR: Could not read frame from camera.")
             break
 
-        # Keep original frame for displaying
         display_frame = frame.copy()
 
-        # Resize for model
         image = cv2.resize(
             frame,
             (IMAGE_SIZE, IMAGE_SIZE)
@@ -201,21 +158,13 @@ def main():
             cv2.COLOR_BGR2RGB
         )
 
-        # uint8 -> float32
         image = image.astype(np.float32) / 255.0
 
-        # NumPy -> Tensor
         tensor = torch.from_numpy(image)
 
-        # HWC -> CHW
         tensor = tensor.permute(2, 0, 1)
 
-        # Add batch dimension
         tensor = tensor.unsqueeze(0)
-
-        # ----------------------------------------------------
-        # Prediction
-        # ----------------------------------------------------
 
         with torch.no_grad():
 
@@ -264,26 +213,16 @@ def main():
             display_frame
         )
 
-        # ----------------------------------------------------
-        # Quit
-        # ----------------------------------------------------
 
         key = cv2.waitKey(1) & 0xFF
 
         if key == ord("q"):
             break
 
-    # --------------------------------------------------------
-    # Cleanup
-    # --------------------------------------------------------
 
     cap.release()
     cv2.destroyAllWindows()
 
-
-# ============================================================
-# PROGRAM ENTRY
-# ============================================================
 
 if __name__ == "__main__":
     main()
